@@ -1,0 +1,13 @@
+{
+  "name": "cursor-token-usage",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Local dashboard for Cursor per-model token usage, with Grok Bot counted separately.",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "engines": {
+    "node": ">=22"
+  }
+}

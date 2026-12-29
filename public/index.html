@@ -1,0 +1,229 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Cursor 模型 Token 用量</title>
+    <link rel="stylesheet" href="/styles.css" />
+  </head>
+  <body>
+    <main class="page">
+      <header class="topbar">
+        <div class="topbar-copy">
+          <p class="eyebrow">本地用量看板</p>
+          <h1>Cursor 模型 Token 用量</h1>
+          <p class="lede">Cursor 和 Grok Bot 分开统计。Cursor 按订阅账期看额度，Grok Bot 按自己的周周期看实时用量。</p>
+        </div>
+        <div class="topbar-actions">
+          <span id="authStatus" class="auth-pill">正在检查本机 Cursor 会话…</span>
+          <button id="refreshBtn" type="button">刷新</button>
+        </div>
+      </header>
+
+      <details class="panel auth-panel" id="authPanel">
+        <summary>
+          <span>登录与 Cookie</span>
+          <span class="muted">已登录时可收起，失败时再展开处理</span>
+        </summary>
+        <div class="auth-grid">
+          <button id="localAuthBtn" type="button" class="secondary">重新读取本机 Cursor</button>
+          <button id="clearAuthBtn" type="button" class="ghost">清除已保存会话</button>
+        </div>
+        <label class="cookie-label" for="cookieInput">手动粘贴 Cookie</label>
+        <textarea
+          id="cookieInput"
+          rows="3"
+          placeholder="粘贴 WorkosCursorSessionToken 的值，或完整 Cookie"
+        ></textarea>
+        <div class="auth-grid">
+          <button id="saveCookieBtn" type="button">保存 Cookie 并查询</button>
+        </div>
+        <p class="hint">
+          打开 cursor.com/dashboard/usage，在开发者工具 Application → Cookies 中复制
+          WorkosCursorSessionToken。
+        </p>
+      </details>
+
+      <p id="errorBox" class="error hidden"></p>
+      <p id="loadingBox" class="muted hidden">正在拉取用量明细…</p>
+
+      <section class="product-section">
+        <div class="section-head">
+          <div>
+            <p class="eyebrow">Cursor</p>
+            <h2>订阅用量</h2>
+          </div>
+          <span id="rangeLabel" class="range-label">尚未加载</span>
+        </div>
+
+        <section class="panel toolbar">
+          <div class="toolbar-main">
+            <div class="range-row" role="tablist" aria-label="Cursor 时间范围">
+              <button type="button" class="chip active" data-range="today">当天</button>
+              <button type="button" class="chip" data-range="7d">近七天</button>
+              <button type="button" class="chip" data-range="30d">近三十天</button>
+              <button type="button" class="chip" data-range="custom">自定义</button>
+              <button type="button" class="chip" data-range="cycle">当前账期</button>
+            </div>
+          </div>
+          <div id="customRange" class="custom-range hidden">
+            <label>
+              开始日期
+              <input id="customStart" type="date" />
+            </label>
+            <span class="custom-sep">至</span>
+            <label>
+              结束日期
+              <input id="customEnd" type="date" />
+            </label>
+            <button id="applyCustomBtn" type="button">查询</button>
+          </div>
+        </section>
+
+        <section class="cards cards-3">
+          <article class="card">
+            <p class="card-label">Cursor 总 token（M）</p>
+            <p id="cursorTotal" class="card-value">—</p>
+            <p id="cursorMeta" class="muted">不含 Grok Bot</p>
+          </article>
+          <article class="card">
+            <p class="card-label">订阅总额度</p>
+            <p id="quotaUsed" class="card-value">—</p>
+            <p id="quotaUsedMeta" class="muted">当前账期已用</p>
+          </article>
+          <article class="card">
+            <p class="card-label">订阅总余量</p>
+            <p id="quotaRemain" class="card-value">—</p>
+            <p id="quotaRemainMeta" class="muted">当前账期剩余</p>
+          </article>
+        </section>
+        <p id="quotaHint" class="hint">表格里的 token 跟随所选时间范围；额度占比始终按当前账期的官网消耗权重计算。Grok Bot 不计入这项订阅余量。</p>
+
+        <section class="panel chart-panel">
+          <div class="panel-head">
+            <h2>时间段用量</h2>
+            <span id="chartMeta" class="muted">按当前时间范围汇总</span>
+          </div>
+          <div class="chart-legend">
+            <span><i class="legend-dot cursor"></i>Cursor</span>
+          </div>
+          <div id="chartWrap" class="chart-wrap">
+            <p class="muted">尚未加载</p>
+          </div>
+        </section>
+
+        <section class="panel">
+          <div class="panel-head">
+            <h2>Cursor 各模型</h2>
+            <span class="muted">token 单位为 M；用量占比按 token；额度占比按当前账期消耗</span>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>模型</th>
+                  <th>输入 (M)</th>
+                  <th>缓存读 (M)</th>
+                  <th>缓存写 (M)</th>
+                  <th>输出 (M)</th>
+                  <th>合计 (M)</th>
+                  <th>用量占比</th>
+                  <th>占订阅总额度</th>
+                  <th>占订阅总余量</th>
+                </tr>
+              </thead>
+              <tbody id="cursorTable">
+                <tr>
+                  <td colspan="9" class="muted">暂无数据</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </section>
+
+        <section class="panel hidden" id="otherPanel">
+          <div class="panel-head">
+            <h2>其他产品</h2>
+            <span class="muted">不计入 Cursor 总量</span>
+          </div>
+          <div id="otherList"></div>
+        </section>
+      </section>
+
+      <section class="product-section bot-section">
+        <div class="section-head">
+          <div>
+            <p class="eyebrow bot-eyebrow">Grok Bot</p>
+            <h2>周周期用量</h2>
+          </div>
+          <span id="botRangeLabel" class="range-label">尚未加载</span>
+        </div>
+
+        <section class="cards">
+          <article class="card accent">
+            <p class="card-label">本周总 token（M）</p>
+            <p id="botTotal" class="card-value">—</p>
+            <p id="botMeta" class="muted">当前周周期实时统计</p>
+          </article>
+          <article class="card accent">
+            <p class="card-label">本周已用</p>
+            <p id="botUsed" class="card-value">—</p>
+            <p id="botUsedMeta" class="muted">官网周额度百分比</p>
+          </article>
+          <article class="card accent">
+            <p class="card-label">本周剩余</p>
+            <p id="botRemain" class="card-value">—</p>
+            <p id="botRemainMeta" class="muted">官网周额度剩余</p>
+          </article>
+          <article class="card accent">
+            <p class="card-label">下次更新</p>
+            <p id="botReset" class="card-value card-value-sm">—</p>
+            <p id="botResetMeta" class="muted">每周独立刷新</p>
+          </article>
+        </section>
+        <p id="botHint" class="hint">Grok Bot 的周期和 Cursor 订阅账期分开计算，一周更新一次。这里的 token 和百分比都按当前 Bot 周周期统计。</p>
+
+        <section class="panel chart-panel">
+          <div class="panel-head">
+            <h2>本周时间段用量</h2>
+            <span id="botChartMeta" class="muted">按当前 Bot 周周期汇总</span>
+          </div>
+          <div class="chart-legend">
+            <span><i class="legend-dot bot"></i>Grok Bot</span>
+          </div>
+          <div id="botChartWrap" class="chart-wrap">
+            <p class="muted">尚未加载</p>
+          </div>
+        </section>
+
+        <section class="panel">
+          <div class="panel-head">
+            <h2>Grok Bot 明细</h2>
+            <span class="muted">token 单位为 M；只统计当前周周期</span>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>类型</th>
+                  <th>输入 (M)</th>
+                  <th>缓存读 (M)</th>
+                  <th>缓存写 (M)</th>
+                  <th>输出 (M)</th>
+                  <th>合计 (M)</th>
+                  <th>Bot 内部占比</th>
+                </tr>
+              </thead>
+              <tbody id="botTable">
+                <tr>
+                  <td colspan="7" class="muted">暂无数据</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </section>
+      </section>
+    </main>
+    <script src="/app.js"></script>
+  </body>
+</html>
