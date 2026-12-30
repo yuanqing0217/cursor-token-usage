@@ -36,6 +36,10 @@ node server.js
 
 会话只保存在本机 `data/session.json`，不会写进代码。
 
+## 发布到 Grok Bot Apps
+
+线上运行时由平台注入 `PORT`，服务会监听 `0.0.0.0`。Cursor 会话不要写进仓库或页面，只放在 Apps 面板的 Secret `CURSOR_SESSION_COOKIE` 里。线上页面不再提供粘贴 Cookie，用量数据会用该密钥实时读取。
+
 ## 统计规则
 
 - Cursor 总量只统计 `product=cursor`，以及没有 product 的旧记录

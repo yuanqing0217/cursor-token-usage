@@ -118,18 +118,27 @@ async function api(path, options) {
   return data;
 }
 
+function sourceLabel(source) {
+  if (source === "local") return "本机 Cursor";
+  if (source === "secret") return "线上密钥";
+  return "手动 Cookie";
+}
+
 function renderAuth(session, error) {
+  const hosted = Boolean(session?.hosted);
+  els.authPanel.classList.toggle("hidden", hosted);
   if (session?.authenticated) {
-    const source = session.source === "local" ? "本机 Cursor" : "手动 Cookie";
-    els.authStatus.textContent = `已登录 · ${source}`;
+    els.authStatus.textContent = `已登录 · ${sourceLabel(session.source)}`;
     if (!state.authPanelReady) {
       els.authPanel.open = false;
       state.authPanelReady = true;
     }
     return;
   }
-  els.authStatus.textContent = error || "尚未登录，请读取本机会话或粘贴 Cookie";
-  els.authPanel.open = true;
+  els.authStatus.textContent = error || (hosted
+    ? "线上环境未配置会话密钥"
+    : "尚未登录，请读取本机会话或粘贴 Cookie");
+  els.authPanel.open = !hosted;
   state.authPanelReady = false;
 }
 

@@ -5,6 +5,7 @@ const http = require("node:http");
 const path = require("node:path");
 const { URL } = require("node:url");
 const {
+  isHostedRuntime,
   parseCookieInput,
   readLocalCursorSession,
   resolveSession,
@@ -24,7 +25,8 @@ const { aggregateBillingItems } = require("./lib/aggregate");
 const { buildTimeline } = require("./lib/timeline");
 const { readQuota, allocateQuota } = require("./lib/quota");
 
-const HOST = "127.0.0.1";
+const HOSTED = isHostedRuntime();
+const HOST = process.env.HOST || (HOSTED ? "0.0.0.0" : "127.0.0.1");
 const PORT = Number(process.env.PORT) || 3780;
 const PUBLIC_DIR = path.join(__dirname, "public");
 const USAGE_CACHE_TTL_MS = 20_000;
@@ -93,13 +95,20 @@ function serveStatic(req, res, pathname) {
 
 function sessionPublicView(session) {
   if (!session) {
-    return { authenticated: false, source: null, userId: null };
+    return { authenticated: false, source: null, userId: null, hosted: HOSTED };
   }
   return {
     authenticated: true,
     source: session.source || "manual",
     userId: session.userId || null,
+    hosted: HOSTED,
   };
+}
+
+function rejectHostedSessionWrite(res) {
+  if (!HOSTED) return false;
+  sendJson(res, 403, { error: "线上环境只读取 Apps Secrets 中的会话，不能在页面改写" });
+  return true;
 }
 
 function startOfLocalDay(date) {
@@ -456,6 +465,7 @@ async function handleApi(req, res, url) {
         authenticated: false,
         source: null,
         userId: null,
+        hosted: HOSTED,
         error: err.message,
       });
     }
@@ -463,6 +473,7 @@ async function handleApi(req, res, url) {
   }
 
   if (req.method === "POST" && url.pathname === "/api/session") {
+    if (rejectHostedSessionWrite(res)) return;
     const raw = await readBody(req);
     let body = {};
     try {
@@ -489,8 +500,9 @@ async function handleApi(req, res, url) {
   }
 
   if (req.method === "DELETE" && url.pathname === "/api/session") {
+    if (rejectHostedSessionWrite(res)) return;
     clearSavedSession();
-    sendJson(res, 200, { authenticated: false });
+    sendJson(res, 200, { authenticated: false, hosted: HOSTED });
     return;
   }
 
@@ -531,6 +543,13 @@ async function handleApi(req, res, url) {
       sendJson(res, 200, await pending);
     } catch (err) {
       if (err.code === "AUTH_REQUIRED") {
+        if (HOSTED) {
+          sendJson(res, 401, {
+            error: err.message,
+            code: "AUTH_REQUIRED",
+          });
+          return;
+        }
         try {
           const local = readLocalCursorSession();
           saveSession(local);
@@ -569,7 +588,16 @@ const server = http.createServer(async (req, res) => {
 });
 
 server.listen(PORT, HOST, () => {
-  const saved = loadSavedSession();
   console.log(`Cursor token usage dashboard: http://${HOST}:${PORT}`);
+  if (HOSTED) {
+    try {
+      const session = resolveSession();
+      console.log(`Hosted session source: ${session.source}`);
+    } catch {
+      console.log("Hosted session secret is not configured");
+    }
+    return;
+  }
+  const saved = loadSavedSession();
   console.log(saved ? `Saved session source: ${saved.source}` : "No saved session yet");
 });
