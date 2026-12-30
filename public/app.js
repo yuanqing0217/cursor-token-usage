@@ -430,7 +430,8 @@ function renderUsage(payload) {
     payload.quotaSource === "aggregated-cost"
       ? "表格里的 token 跟随所选时间范围；额度占比始终按当前账期的官网消耗权重计算，不是按 token 数量直接折算。Grok Bot 不计入这项订阅余量。"
       : "当前没能读到模型消耗权重，额度占比暂时无法拆分。订阅已用和剩余仍按官网百分比显示。";
-  els.rangeLabel.textContent = `${formatTime(payload.range.start)} 至 ${formatTime(payload.range.end)} · ${sourceLabelOf(payload.source)}`;
+  const zoneLabel = payload.range?.timeZone === "Asia/Shanghai" ? "UTC+8" : payload.range?.timeZone;
+  els.rangeLabel.textContent = `${formatTime(payload.range.start)} 至 ${formatTime(payload.range.end)} · ${sourceLabelOf(payload.source)}${zoneLabel ? ` · ${zoneLabel}` : ""}`;
 
   renderCursorChart(payload.timeline);
   renderRows(els.cursorTable, usage.cursor.models, "这个时间范围内没有 Cursor 用量", false);

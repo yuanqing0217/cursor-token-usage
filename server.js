@@ -32,7 +32,7 @@ const {
 } = require("./lib/calendar");
 
 const HOSTED = isHostedRuntime();
-const CALENDAR_TZ = calendarTimeZone(HOSTED);
+const CALENDAR_TZ = calendarTimeZone();
 const HOST = process.env.HOST || (HOSTED ? "0.0.0.0" : "127.0.0.1");
 const PORT = Number(process.env.PORT) || 3780;
 const PUBLIC_DIR = path.join(__dirname, "public");
@@ -102,13 +102,20 @@ function serveStatic(req, res, pathname) {
 
 function sessionPublicView(session) {
   if (!session) {
-    return { authenticated: false, source: null, userId: null, hosted: HOSTED };
+    return {
+      authenticated: false,
+      source: null,
+      userId: null,
+      hosted: HOSTED,
+      calendarTimeZone: CALENDAR_TZ,
+    };
   }
   return {
     authenticated: true,
     source: session.source || "manual",
     userId: session.userId || null,
     hosted: HOSTED,
+    calendarTimeZone: CALENDAR_TZ,
   };
 }
 
@@ -174,6 +181,7 @@ function resolveRange(query, cycle) {
     preset,
     start: start.toISOString(),
     end: end.toISOString(),
+    timeZone: CALENDAR_TZ,
   };
 }
 
@@ -476,6 +484,7 @@ async function handleApi(req, res, url) {
         source: null,
         userId: null,
         hosted: HOSTED,
+        calendarTimeZone: CALENDAR_TZ,
         error: err.message,
       });
     }
