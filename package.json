@@ -6,7 +6,8 @@
   "main": "server.js",
   "scripts": {
     "start": "node server.js",
-    "start:hosted": "HOSTED=1 node server.js"
+    "start:hosted": "HOSTED=1 node server.js",
+    "build": "node --check server.js && node --check lib/auth.js && node --check lib/cursor-api.js && node --check lib/aggregate.js && node --check lib/quota.js && node --check lib/timeline.js"
   },
   "engines": {
     "node": ">=22"
