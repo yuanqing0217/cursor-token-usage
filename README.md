@@ -38,7 +38,7 @@ node server.js
 
 ## 发布到 Grok Bot Apps
 
-线上运行时由平台注入 `PORT`，服务会监听 `0.0.0.0`。Cursor 会话不要写进仓库或页面，只放在 Apps 面板的 Secret `CURSOR_SESSION_COOKIE` 里。线上页面不再提供粘贴 Cookie，用量数据会用该密钥实时读取。
+线上运行时由平台注入 `PORT`，服务会监听 `0.0.0.0`。Cursor 会话不要写进仓库或页面。Apps 面板不能绑定以 `CURSOR_` 开头的密钥名，因此线上密钥使用 `WORKOS_CURSOR_SESSION_TOKEN`，值为 cursor.com 的 `WorkosCursorSessionToken`。本地或其他运行时仍可使用 `CURSOR_SESSION_COOKIE`。线上页面不再提供粘贴 Cookie，用量数据会用该密钥实时读取。
 
 ## 统计规则
 

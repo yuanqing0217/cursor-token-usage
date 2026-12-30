@@ -136,7 +136,7 @@ function renderAuth(session, error) {
     return;
   }
   els.authStatus.textContent = error || (hosted
-    ? "线上环境未配置会话密钥"
+    ? "线上环境未配置会话密钥，请添加 WORKOS_CURSOR_SESSION_TOKEN"
     : "尚未登录，请读取本机会话或粘贴 Cookie");
   els.authPanel.open = !hosted;
   state.authPanelReady = false;
