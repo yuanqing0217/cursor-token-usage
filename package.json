@@ -5,8 +5,8 @@
   "description": "Local dashboard for Cursor per-model token usage, with Grok Bot counted separately.",
   "main": "server.js",
   "scripts": {
-    "start": "node server.js",
-    "start:hosted": "HOSTED=1 node server.js"
+    "start": "HOSTED=1 TZ=Asia/Shanghai node server.js",
+    "start:hosted": "HOSTED=1 TZ=Asia/Shanghai node server.js"
   },
   "engines": {
     "node": ">=22"

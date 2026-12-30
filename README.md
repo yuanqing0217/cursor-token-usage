@@ -38,14 +38,14 @@ node server.js
 
 ## 发布到 Grok Bot Apps
 
-线上运行时由平台注入 `PORT`，服务会监听 `0.0.0.0`。Cursor 会话不要写进仓库或页面，只放在 Apps 面板的 Secret `CURSOR_SESSION_COOKIE` 里。线上页面不再提供粘贴 Cookie，用量数据会用该密钥实时读取。
+线上运行时由平台注入 `PORT`，服务会监听 `0.0.0.0`。Cursor 会话不要写进仓库或页面，只放在 Apps 面板的 Secret `WORKOS_CURSOR_SESSION_TOKEN` 里。线上页面不再提供粘贴 Cookie，用量数据会用该密钥实时读取。本地环境变量 `CURSOR_SESSION_COOKIE` 仍可作为备用。
 
 ## 统计规则
 
 - Cursor 总量只统计 `product=cursor`，以及没有 product 的旧记录
 - 各模型用量占比 = 该模型 token / Cursor 总量
 - 订阅已用 / 剩余读取官网当前账期百分比
-- 时间范围支持当天、近七天、近三十天、自定义和当前账期；当天 / 近七天 / 近三十天按本地日历日计算
+- 时间范围支持当天、近七天、近三十天、自定义和当前账期；当天 / 近七天 / 近三十天按 UTC+8（Asia/Shanghai）日历日计算，线上和本地一致
 - 页面上的 token 以 M 为单位显示，1M = 1,000,000 token
 - 页面上下分开显示 Cursor 和 Grok Bot
 - Cursor 时间段用量图跟随所选范围：当天按小时，跨天范围按天

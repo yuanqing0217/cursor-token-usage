@@ -24,8 +24,15 @@ const {
 const { aggregateBillingItems } = require("./lib/aggregate");
 const { buildTimeline } = require("./lib/timeline");
 const { readQuota, allocateQuota } = require("./lib/quota");
+const {
+  calendarTimeZone,
+  startOfDay,
+  endOfDay,
+  addCalendarDays,
+} = require("./lib/calendar");
 
 const HOSTED = isHostedRuntime();
+const CALENDAR_TZ = calendarTimeZone();
 const HOST = process.env.HOST || (HOSTED ? "0.0.0.0" : "127.0.0.1");
 const PORT = Number(process.env.PORT) || 3780;
 const PUBLIC_DIR = path.join(__dirname, "public");
@@ -41,6 +48,9 @@ const MIME = {
   ".css": "text/css; charset=utf-8",
   ".json": "application/json; charset=utf-8",
   ".svg": "image/svg+xml",
+  ".png": "image/png",
+  ".ico": "image/x-icon",
+  ".webmanifest": "application/manifest+json; charset=utf-8",
 };
 
 function sendJson(res, status, body) {
@@ -95,13 +105,20 @@ function serveStatic(req, res, pathname) {
 
 function sessionPublicView(session) {
   if (!session) {
-    return { authenticated: false, source: null, userId: null, hosted: HOSTED };
+    return {
+      authenticated: false,
+      source: null,
+      userId: null,
+      hosted: HOSTED,
+      calendarTimeZone: CALENDAR_TZ,
+    };
   }
   return {
     authenticated: true,
     source: session.source || "manual",
     userId: session.userId || null,
     hosted: HOSTED,
+    calendarTimeZone: CALENDAR_TZ,
   };
 }
 
@@ -112,19 +129,24 @@ function rejectHostedSessionWrite(res) {
 }
 
 function startOfLocalDay(date) {
-  return new Date(date.getFullYear(), date.getMonth(), date.getDate());
+  return startOfDay(date, CALENDAR_TZ);
 }
 
 function endOfLocalDay(date) {
-  return new Date(date.getFullYear(), date.getMonth(), date.getDate(), 23, 59, 59, 999);
+  return endOfDay(date, CALENDAR_TZ);
 }
 
 function parseCustomBound(value, bound) {
   const raw = String(value || "").trim();
   if (/^\d{4}-\d{2}-\d{2}$/.test(raw)) {
     const [year, month, day] = raw.split("-").map(Number);
-    const date = new Date(year, month - 1, day);
-    return bound === "end" ? endOfLocalDay(date) : startOfLocalDay(date);
+    const date = startOfDay(
+      CALENDAR_TZ
+        ? new Date(Date.UTC(year, month - 1, day, 12, 0, 0))
+        : new Date(year, month - 1, day),
+      CALENDAR_TZ
+    );
+    return bound === "end" ? endOfLocalDay(date) : date;
   }
   return new Date(raw);
 }
@@ -138,11 +160,9 @@ function resolveRange(query, cycle) {
   if (preset === "today") {
     start = startOfLocalDay(now);
   } else if (preset === "7d") {
-    start = startOfLocalDay(now);
-    start.setDate(start.getDate() - 6);
+    start = addCalendarDays(startOfLocalDay(now), -6, CALENDAR_TZ);
   } else if (preset === "30d") {
-    start = startOfLocalDay(now);
-    start.setDate(start.getDate() - 29);
+    start = addCalendarDays(startOfLocalDay(now), -29, CALENDAR_TZ);
   } else if (preset === "custom") {
     start = parseCustomBound(query.get("start"), "start");
     end = parseCustomBound(query.get("end"), "end");
@@ -164,6 +184,7 @@ function resolveRange(query, cycle) {
     preset,
     start: start.toISOString(),
     end: end.toISOString(),
+    timeZone: CALENDAR_TZ,
   };
 }
 
@@ -365,7 +386,7 @@ async function loadUsagePayload(session, query) {
       return {
         botCycle,
         botUsage: aggregateBillingItems(botFetched.records).grokBot,
-        botTimeline: buildTimeline(botFetched.records, botRange),
+        botTimeline: buildTimeline(botFetched.records, botRange, CALENDAR_TZ),
         botFetchMode: botFetched.fetchMode || "full",
       };
     } catch (err) {
@@ -424,7 +445,7 @@ async function loadUsagePayload(session, query) {
       quota,
       aggregatedResult.ok ? aggregatedResult.value.aggregations : []
     );
-    const timeline = buildTimeline(fetched.records, range);
+    const timeline = buildTimeline(fetched.records, range, CALENDAR_TZ);
 
     return {
       session: sessionPublicView(session),
@@ -466,6 +487,7 @@ async function handleApi(req, res, url) {
         source: null,
         userId: null,
         hosted: HOSTED,
+        calendarTimeZone: CALENDAR_TZ,
         error: err.message,
       });
     }
