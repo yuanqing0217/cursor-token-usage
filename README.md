@@ -38,7 +38,7 @@ node server.js
 
 ## 发布到 Grok Bot Apps
 
-线上运行时由平台注入 `PORT`，服务会监听 `0.0.0.0`。Cursor 会话不要写进仓库或页面，只放在 Apps 面板的 Secret `CURSOR_SESSION_COOKIE` 里。线上页面不再提供粘贴 Cookie，用量数据会用该密钥实时读取。
+线上运行时由平台注入 `PORT`，服务会监听 `0.0.0.0`。Cursor 会话不要写进仓库或页面，只放在 Apps 面板的 Secret `WORKOS_CURSOR_SESSION_TOKEN` 里。线上页面不再提供粘贴 Cookie，用量数据会用该密钥实时读取。本地环境变量 `CURSOR_SESSION_COOKIE` 仍可作为备用。
 
 ## 统计规则
 
